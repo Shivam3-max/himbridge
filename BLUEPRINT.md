@@ -130,7 +130,7 @@ Later modules: escrow/payment milestones (LC, advance + balance), sample orders,
 
 - **Runtime:** Node.js 24, zero external dependencies.
 - **Server:** `server.js` — `node:http` JSON API + static file server.
-- **Database:** SQLite via built-in `node:sqlite` (`data/himbridge.db`), auto-seeded with demo data.
+- **Database:** MySQL / MariaDB via `mysql2` (schema in `server/schema.sql`, created on start). Uploaded files on disk in `HIMBRIDGE_DATA_DIR`.
 - **Auth:** scrypt-hashed passwords, random session tokens in HttpOnly cookies, role checks on every API route.
 - **Frontend:** plain HTML/CSS/JS, white portal design, shared `assets/portal.css` + `assets/app.js`.
 - **Uploads:** KYC documents, product photos, RFQ reference images, QC reports and shipping documents. JPG/PNG/WEBP/PDF only, 5 MB each, file signature checked, stored in `data/uploads/`, served with per-file permissions.

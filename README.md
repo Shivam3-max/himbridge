@@ -4,20 +4,22 @@ Verified sourcing → export worldwide. See **BLUEPRINT.md** for the full brains
 
 ## Run
 
-Requires Node.js 22.13+ (uses built-in `node:sqlite`, no npm install needed).
+Requires Node.js 20.12+ and a MySQL / MariaDB database. **Deploying to Hostinger: see [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md).**
 
 ```bash
-npm run dev        # http://localhost:3870
-npm run reset-db   # stop the server first; wipes local data + uploads
+cp .env.example .env   # fill in DB_* and the admin login
+npm install
+npm run dev            # http://localhost:3870
 ```
 
-No demo data is seeded. On first start the server creates one admin account from `HIMBRIDGE_ADMIN_EMAIL` and
-`HIMBRIDGE_ADMIN_PASSWORD` (8+ characters). Vendors, buyers and logistics partners register themselves; the admin verifies
-vendors, and verified vendors list products.
+Tables are created automatically on start (`server/schema.sql`). No demo data is seeded. On first start the server
+creates one admin account from `HIMBRIDGE_ADMIN_EMAIL` and `HIMBRIDGE_ADMIN_PASSWORD` (8+ characters). Vendors, buyers
+and logistics partners register themselves; the admin verifies vendors, and verified vendors list products.
 
-Environment variables: `PORT`, `PUBLIC_URL` (e.g. `https://himbridge.com`, used in email links and to mark the session
-cookie Secure), `HIMBRIDGE_DATA_DIR` (database + uploads; in production keep it outside the deployed app folder so
-redeploys never wipe data), `HIMBRIDGE_ADMIN_EMAIL`, `HIMBRIDGE_ADMIN_PASSWORD`.
+Environment variables: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (or `DATABASE_URL`), `PORT`,
+`PUBLIC_URL` (e.g. `https://himbridge.com`, used in email links and to mark the session cookie Secure),
+`HIMBRIDGE_DATA_DIR` (uploaded files; in production keep it outside the deployed app folder so redeploys never wipe
+them), `HIMBRIDGE_ADMIN_EMAIL`, `HIMBRIDGE_ADMIN_PASSWORD`.
 
 ## What works
 
@@ -51,7 +53,8 @@ When you add or change UI text:
 ## Structure
 
 - `server/server.js` — HTTP server, JSON API, auth/sessions, uploads, email, payments, role checks
-- `server/db.js` — SQLite schema + demo seed
+- `server/db.js` — MySQL connection pool, query helpers, first-run admin · `server/schema.sql` — MySQL schema
+- `server/start.js` — production entry (loads `.env`, JSON logs for Hostinger)
 - `server/data.js` — category research data, order milestone flow
 - `public/` — portal pages (white, block-based portal design)
 - `public/assets/portal.css` — design system · `app.js` — shared shell, i18n, upload helpers · `dashboard.js` — role dashboards

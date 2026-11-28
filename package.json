@@ -1,17 +1,20 @@
 {
   "name": "himbridge-global-portal",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Himbridge Global Trade Portal \u2014 verified sourcing, export to the world",
+  "description": "Himbridge Global Trade Portal — verified sourcing, export to the world",
+  "main": "server/start.js",
   "scripts": {
     "build": "node -e \"console.log('No build step: static files are served by server/server.js')\"",
-    "dev": "node --watch server/server.js",
+    "dev": "node --watch server/start.js",
     "start": "node server/start.js",
-    "reset-db": "rm -rf data/himbridge.db data/himbridge.db-wal data/himbridge.db-shm data/uploads",
     "build-map": "node tools/build-world-map.mjs"
   },
+  "dependencies": {
+    "mysql2": "^3.11.0"
+  },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=20.12"
   }
 }

@@ -1,9 +1,19 @@
 // Production entry point. Hostinger's Node.js log viewer reads JSON lines ({timestamp, level, message}),
 // so startup details and any crash are written that way before the real server loads.
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const log = (level, message) => console.log(JSON.stringify({ timestamp: new Date().toISOString(), level, message }));
-log('INFO', `Starting Himbridge on Node ${process.version}, port ${process.env.PORT || 3870}, data dir ${process.env.HIMBRIDGE_DATA_DIR || '(default)'}`);
+
+// Optional .env file in the project root (values already set in the environment win).
+const envFile = join(dirname(fileURLToPath(import.meta.url)), '..', '.env');
+if (existsSync(envFile) && typeof process.loadEnvFile === 'function') {
+  try { process.loadEnvFile(envFile); } catch (e) { log('WARN', `Could not read .env: ${e.message}`); }
+}
+
+log('INFO', `Starting Himbridge on Node ${process.version}, port ${process.env.PORT || 3870}, database ${process.env.DB_NAME || '(DATABASE_URL)'} @ ${process.env.DB_HOST || 'localhost'}, data dir ${process.env.HIMBRIDGE_DATA_DIR || '(default)'}`);
 
 // No top-level await: Hostinger's runner loads the entry file with require(), which rejects async ES modules.
 import('./server.js').then(() => log('INFO', 'Himbridge server loaded')).catch((err) => {
