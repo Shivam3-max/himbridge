@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from './db/client';
+import { createMysqlPool } from './db/connection';
 import { runMigrations } from './db/migrate';
 import { account, user } from './db/schema';
 
@@ -13,6 +14,25 @@ import { account, user } from './db/schema';
  *    matches (so nobody can claim admin by registering the address first). Remove the password variable afterwards.
  */
 export async function bootstrap() {
+  // Hosting panels may start several app processes at once; a MySQL named lock makes them run this one at a time,
+  // so only the first creates the admin and the rest see it already exists.
+  const lockPool = createMysqlPool(process.env.DATABASE_URL!, 1);
+  const lock = await lockPool.getConnection();
+  try {
+    const [[row]] = (await lock.query("SELECT GET_LOCK('himbridge_bootstrap', 180) AS ok")) as unknown as [[{ ok: number }]];
+    if (row?.ok !== 1) throw new Error('Timed out waiting for another process to finish start-up');
+    try {
+      await setUp();
+    } finally {
+      await lock.query("SELECT RELEASE_LOCK('himbridge_bootstrap')");
+    }
+  } finally {
+    lock.release();
+    await lockPool.end();
+  }
+}
+
+async function setUp() {
   await runMigrations(process.env.DATABASE_URL);
   console.log('[startup] database migrations up to date');
 
