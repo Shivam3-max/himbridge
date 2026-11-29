@@ -45,7 +45,26 @@ export function formData(form) {
 }
 export function showMsg(el, text, ok = false) {
   el.textContent = text; el.className = `form-msg show ${ok ? 'ok' : 'err'}`;
+  el.setAttribute('role', ok ? 'status' : 'alert');
+  // The message sits at the top of the form; bring it into view when the user is further down (e.g. at the submit button).
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+// Link each form label to its field (labels are written as <label>Text</label><input>), so screen readers
+// announce the field name and clicking the label focuses the field. Runs for pages and dashboard views.
+let labelSeq = 0;
+function linkLabels(root) {
+  root.querySelectorAll?.('.field > label:not([for])').forEach((label) => {
+    const field = label.parentElement.querySelector('input:not([type=hidden]):not([type=file]), select, textarea');
+    if (!field || label.contains(field)) return;
+    if (!field.id) field.id = `fld-${++labelSeq}`;
+    label.htmlFor = field.id;
+  });
+}
+linkLabels(document);
+new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && linkLabels(n))))
+  .observe(document.documentElement, { childList: true, subtree: true });
 
 // ---------- file uploads ----------
 export const ACCEPT_DOCS = 'image/jpeg,image/png,image/webp,application/pdf';

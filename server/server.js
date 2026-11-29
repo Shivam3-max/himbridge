@@ -556,6 +556,12 @@ setInterval(purgeSessions, 3600e3).unref();
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  // Baseline browser security headers on every response (individual responses may add stricter ones).
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN'); // no clickjacking via other sites' frames
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (PUBLIC_URL.startsWith('https:')) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
   try {
     if (!url.pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
@@ -584,7 +590,9 @@ createServer(async (req, res) => {
     }
     fail(404, 'Not found');
   } catch (e) {
-    if (e instanceof HttpError) return send(res, e.status, { error: e.message });
+    // A 413 is sent before the oversized body has been read, so close the connection: otherwise the client may
+    // reuse it and its next request fails.
+    if (e instanceof HttpError) return send(res, e.status, { error: e.message }, e.status === 413 ? { Connection: 'close' } : {});
     console.error(e);
     send(res, 500, { error: 'Server error' });
   }
