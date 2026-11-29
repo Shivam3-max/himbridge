@@ -1,22 +1,17 @@
 /**
  * Applies pending database migrations from ./drizzle. Safe to run on every deploy.
  *   npm run db:migrate
+ * The app also runs them itself on start-up (src/instrumentation.ts), so shared hosting needs no extra step.
  */
 import 'dotenv/config';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import postgres from 'postgres';
+import { applyEnvFallbacks } from '../src/config/env-fallbacks';
+import { runMigrations } from '../src/server/db/migrate';
 
-async function main() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error('DATABASE_URL is not set');
-  const client = postgres(url, { max: 1 });
-  await migrate(drizzle(client), { migrationsFolder: './drizzle' });
-  await client.end();
-  console.log('Migrations applied.');
-}
+applyEnvFallbacks();
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+runMigrations(process.env.DATABASE_URL)
+  .then(() => console.log('Migrations applied.'))
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

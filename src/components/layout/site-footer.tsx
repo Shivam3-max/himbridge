@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { BRAND } from '@/config/brand';
 import { getI18n } from '@/i18n/server';
-import { LogoMark } from '../brand/logo';
+import { Logo } from '../brand/logo';
 
 const COLUMNS: [title: string, links: [href: string, label: string][]][] = [
   [
@@ -55,14 +55,8 @@ export async function SiteFooter() {
     <footer className="footer">
       <div className="wrap footer-cols">
         <div>
-          <Link className="brand" href="/">
-            <LogoMark />
-            <div>
-              <div className="brand-name" style={{ fontSize: '1.35rem' }}>
-                {BRAND.name}
-              </div>
-              <div className="brand-tag">{t('Global Trade Portal')}</div>
-            </div>
+          <Link className="brand brand-foot" href="/" aria-label={BRAND.full}>
+            <Logo />
           </Link>
           <p className="small muted" style={{ marginTop: 12 }}>
             {t('One trusted desk for verified manufacturers, quality inspection, export documentation and door-to-door logistics.')}

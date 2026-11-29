@@ -3,6 +3,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { hasReached } from '@/domain/order-flow';
 import type { CurrentUser } from '../auth/session';
 import { db } from '../db/client';
+import { affected } from '../db/result';
 import { order, payment } from '../db/schema';
 import { AppError, forbidden, notFound } from '../errors';
 
@@ -24,10 +25,9 @@ export async function submitPayment(viewer: CurrentUser, paymentId: number, refe
 /** Himbridge operations confirm the funds arrived. */
 export async function confirmPayment(viewer: CurrentUser, paymentId: number) {
   if (viewer.role !== 'admin') throw forbidden();
-  const updated = await db
+  const result = await db
     .update(payment)
     .set({ status: 'received', confirmedById: viewer.id })
-    .where(and(eq(payment.id, paymentId), ne(payment.status, 'received')))
-    .returning({ id: payment.id });
-  if (!updated.length) throw new AppError('Payment not found or already confirmed', 404);
+    .where(and(eq(payment.id, paymentId), ne(payment.status, 'received')));
+  if (!affected(result)) throw new AppError('Payment not found or already confirmed', 404);
 }

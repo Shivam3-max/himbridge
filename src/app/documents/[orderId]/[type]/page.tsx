@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LogoMark } from '@/components/brand/logo';
+import { Logo } from '@/components/brand/logo';
 import { BRAND } from '@/config/brand';
 import { ORIGIN_COUNTRY } from '@/domain/sectors';
 import { getI18n } from '@/i18n/server';
@@ -85,11 +85,8 @@ export default async function TradeDocumentPage({ params }: { params: Params }) 
       <article className={s.sheet}>
         <div className={s.head}>
           <div className={s.brand}>
-            <LogoMark className="" />
-            <div>
-              <b>{BRAND.name.toUpperCase()}</b>
-              <span>GLOBAL TRADE PORTAL</span>
-            </div>
+            <Logo className="" />
+            <span>GLOBAL TRADE PORTAL</span>
           </div>
           <div className={s.docTitle}>
             <h1>{t(TYPES[type])}</h1>

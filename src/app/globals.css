@@ -181,12 +181,34 @@ p {
 .brand:hover {
   text-decoration: none;
 }
-.brand svg.brand-mark {
-  width: 56px;
+.brand-logo {
+  display: block;
+  height: 58px;
+  width: auto;
+  flex: none;
+}
+.brand-text {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 14px;
+}
+.brand-text .brand-tag {
+  margin-top: 0;
+}
+.brand-foot .brand-logo {
+  height: 46px;
+}
+img.brand-mark {
+  width: auto;
   height: 56px;
   flex: none;
-  border-radius: 13px;
-  box-shadow: 0 2px 6px rgba(11, 42, 91, 0.18);
+}
+@media (max-width: 860px) {
+  .brand-logo {
+    height: 46px;
+  }
+  .brand-text {
+    display: none;
+  }
 }
 .brand-name {
   font-family: var(--font-head);

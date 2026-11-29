@@ -2,7 +2,7 @@
 # Production stack for a single server (VPS):
 #   caddy  → HTTPS for your domain (free Let's Encrypt certificate, auto-renewed)
 #   app    → the Next.js portal
-#   db     → PostgreSQL 17 (data in the "pgdata" volume)
+#   db     → MySQL 8.4 (data in the "dbdata" volume)
 #   migrate→ applies database migrations, then exits (runs before the app starts)
 #
 # Setup:  cp .env.production.example .env.production  → fill it in  →
@@ -12,16 +12,17 @@
 
 services:
   db:
-    image: postgres:17-alpine
+    image: mysql:8.4
     restart: unless-stopped
     environment:
-      POSTGRES_DB: himbridge
-      POSTGRES_USER: himbridge
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      MYSQL_DATABASE: himbridge
+      MYSQL_USER: himbridge
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.production}
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - dbdata:/var/lib/mysql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U himbridge -d himbridge']
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u himbridge -p$$MYSQL_PASSWORD --silent']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -30,7 +31,7 @@ services:
     build: { context: ., target: migrator }
     env_file: .env.production
     environment:
-      DATABASE_URL: postgres://himbridge:${POSTGRES_PASSWORD}@db:5432/himbridge
+      DATABASE_URL: mysql://himbridge:${DB_PASSWORD}@db:3306/himbridge
     depends_on:
       db: { condition: service_healthy }
     restart: 'no'
@@ -40,7 +41,7 @@ services:
     restart: unless-stopped
     env_file: .env.production
     environment:
-      DATABASE_URL: postgres://himbridge:${POSTGRES_PASSWORD}@db:5432/himbridge
+      DATABASE_URL: mysql://himbridge:${DB_PASSWORD}@db:3306/himbridge
     volumes:
       - uploads:/app/data/uploads
     depends_on:
@@ -63,7 +64,7 @@ services:
       - app
 
 volumes:
-  pgdata:
+  dbdata:
   uploads:
   caddy_data:
   caddy_config:

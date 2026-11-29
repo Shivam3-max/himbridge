@@ -14,17 +14,18 @@ jobs:
     name: Lint, type-check, test, build
     runs-on: ubuntu-latest
     services:
-      postgres:
-        image: postgres:17-alpine
+      mysql:
+        image: mysql:8.4
         env:
-          POSTGRES_DB: himbridge
-          POSTGRES_USER: himbridge
-          POSTGRES_PASSWORD: himbridge
-        ports: ['5432:5432']
+          MYSQL_DATABASE: himbridge
+          MYSQL_USER: himbridge
+          MYSQL_PASSWORD: himbridge
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
         options: >-
-          --health-cmd "pg_isready -U himbridge" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      DATABASE_URL: postgres://himbridge:himbridge@localhost:5432/himbridge
+      DATABASE_URL: mysql://himbridge:himbridge@127.0.0.1:3306/himbridge
       BETTER_AUTH_SECRET: ci-only-secret-at-least-thirty-two-characters-long
       APP_URL: http://localhost:3000
     steps:

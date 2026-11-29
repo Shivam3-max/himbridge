@@ -1,12 +1,13 @@
 import 'server-only';
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { alias } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
 import { checkTransition } from '@/domain/order-flow';
 import { primaryHs } from '@/domain/niches';
 import type { assignLogisticsSchema, milestoneSchema } from '@/lib/validation';
 import type { CurrentUser } from '../auth/session';
 import { db } from '../db/client';
+import { affected } from '../db/result';
 import { file, milestone, order, payment, quote, rfq, user, vendorProfile } from '../db/schema';
 import { AppError, forbidden, notFound } from '../errors';
 
@@ -139,12 +140,11 @@ export async function assignLogistics(viewer: CurrentUser, orderId: number, inpu
     columns: { id: true },
   });
   if (!partner) throw new AppError('Choose a logistics partner');
-  const updated = await db
+  const result = await db
     .update(order)
     .set({ logisticsId: partner.id, incoterm: input.incoterm, mode: input.mode, originPort: input.originPort, destPort: input.destPort })
-    .where(eq(order.id, orderId))
-    .returning({ id: order.id });
-  if (!updated.length) throw notFound('Order');
+    .where(eq(order.id, orderId));
+  if (!affected(result)) throw notFound('Order');
 }
 
 export async function listLogisticsPartners() {

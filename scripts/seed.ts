@@ -9,12 +9,15 @@ import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import { count, eq, sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { drizzle } from 'drizzle-orm/mysql2';
+import { createMysqlPool } from '../src/server/db/connection';
 import { orderCode } from '../src/domain/order-flow';
 import { splitPayments } from '../src/domain/payments';
 import { sourcingCode } from '../src/domain/sourcing';
 import * as schema from '../src/server/db/schema';
+import { applyEnvFallbacks } from '../src/config/env-fallbacks';
+
+applyEnvFallbacks();
 
 const DEMO_PASSWORD = 'Himbridge@123';
 const daysAgo = (n: number) => new Date(Date.now() - n * 864e5);
@@ -25,8 +28,8 @@ async function main() {
   }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
-  const client = postgres(url, { max: 1 });
-  const db = drizzle(client, { schema });
+  const client = createMysqlPool(url, 1);
+  const db = drizzle(client, { schema, mode: 'default' });
   const { user, account, vendorProfile, product, rfq, quote, order, milestone, payment, notice } = schema;
   const { sourcingRequest, sourcingItem, sourcingOffer, sourcingOfferLine, sourcingMessage, vendorCompliance, serviceRequest } = schema;
 
@@ -507,7 +510,7 @@ async function main() {
         ),
       ]);
 
-    const R = async (values: typeof rfq.$inferInsert) => (await tx.insert(rfq).values(values).returning({ id: rfq.id }))[0]!.id;
+    const R = async (values: typeof rfq.$inferInsert) => (await tx.insert(rfq).values(values).$returningId())[0]!.id;
     const r1 = await R({
       buyerId: buyer,
       niche: 'handicrafts',
@@ -553,7 +556,7 @@ async function main() {
       status: 'awarded',
     });
 
-    const Q = async (values: typeof quote.$inferInsert) => (await tx.insert(quote).values(values).returning({ id: quote.id }))[0]!.id;
+    const Q = async (values: typeof quote.$inferInsert) => (await tx.insert(quote).values(values).$returningId())[0]!.id;
     await Q({
       rfqId: r1,
       vendorId: vid['vendor.in@himbridge.trade']!,
@@ -579,7 +582,7 @@ async function main() {
     });
 
     const O = async (values: typeof order.$inferInsert) => {
-      const [row] = await tx.insert(order).values(values).returning({ id: order.id });
+      const [row] = await tx.insert(order).values(values).$returningId();
       await tx
         .update(order)
         .set({ code: orderCode(row!.id, 2026) })
@@ -705,18 +708,15 @@ async function main() {
       values: Omit<typeof sourcingRequest.$inferInsert, 'id' | 'code'>,
       items: Omit<typeof sourcingItem.$inferInsert, 'requestId' | 'position'>[],
     ) => {
-      const [r] = await tx
-        .insert(sourcingRequest)
-        .values(values)
-        .returning({ id: sourcingRequest.id, createdAt: sourcingRequest.createdAt });
+      const [r] = await tx.insert(sourcingRequest).values(values).$returningId();
       await tx
         .update(sourcingRequest)
-        .set({ code: sourcingCode(r!.id, r!.createdAt.getFullYear()) })
+        .set({ code: sourcingCode(r!.id, (values.createdAt ?? new Date()).getUTCFullYear()) })
         .where(eq(sourcingRequest.id, r!.id));
       const its = await tx
         .insert(sourcingItem)
         .values(items.map((it, i) => ({ ...it, requestId: r!.id, position: i })))
-        .returning({ id: sourcingItem.id });
+        .$returningId();
       return { id: r!.id, items: its.map((i) => i.id) };
     };
     const addOffer = async (
@@ -736,7 +736,7 @@ async function main() {
       const [row] = await tx
         .insert(sourcingOffer)
         .values({ requestId, vendorId: vid[vendorEmail]!, ...o, createdAt })
-        .returning({ id: sourcingOffer.id });
+        .$returningId();
       await tx.insert(sourcingOfferLine).values(lines.map(([itemId, unitPrice]) => ({ offerId: row!.id, itemId, unitPrice })));
     };
 

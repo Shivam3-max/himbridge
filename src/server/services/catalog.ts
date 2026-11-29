@@ -1,9 +1,10 @@
 import 'server-only';
-import { and, asc, count, countDistinct, desc, eq, ilike, inArray, or, sql, sum } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, inArray, like, or, sql, sum } from 'drizzle-orm';
 import { nichesInSector, type SectorKey } from '@/domain/sectors';
 import { NICHES } from '@/domain/niches';
 import type { CurrentUser } from '../auth/session';
 import { db } from '../db/client';
+import { affected } from '../db/result';
 import { file, order, product, rfq, user, vendorProfile } from '../db/schema';
 import { AppError, forbidden, notFound } from '../errors';
 import { deleteFilesFor } from './files';
@@ -40,8 +41,11 @@ export async function listProducts(filters: { q?: string; niche?: string; sector
   if (filters.sector) where.push(inArray(product.niche, nichesInSector(filters.sector)));
   const q = filters.q?.trim();
   if (q) {
-    const like = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    where.push(or(ilike(product.title, like), ilike(product.description, like), ilike(user.company, like), ilike(product.hsCode, like))!);
+    // LIKE is case-insensitive under MySQL's default utf8mb4 collation (same behaviour as Postgres ILIKE).
+    const pattern = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+    where.push(
+      or(like(product.title, pattern), like(product.description, pattern), like(user.company, pattern), like(product.hsCode, pattern))!,
+    );
   }
   return db
     .select({
@@ -71,7 +75,7 @@ export async function listVerifiedVendors() {
       capacity: vendorProfile.capacity,
       years: vendorProfile.years,
       about: vendorProfile.about,
-      productCount: sql<number>`(select count(*)::int from ${product} where ${product.vendorId} = ${user.id} and ${product.status} = 'active')`,
+      productCount: sql<number>`(select count(*) from ${product} where ${product.vendorId} = ${user.id} and ${product.status} = 'active')`,
     })
     .from(vendorProfile)
     .innerJoin(user, eq(user.id, vendorProfile.userId))
@@ -89,15 +93,15 @@ export async function createProduct(viewer: CurrentUser, input: z.infer<typeof p
   const [row] = await db
     .insert(product)
     .values({ ...input, vendorId: viewer.id })
-    .returning({ id: product.id });
+    .$returningId();
   return row!.id;
 }
 
 export async function deleteProduct(viewer: CurrentUser, id: number) {
   if (viewer.role !== 'vendor' && viewer.role !== 'admin') throw forbidden();
   const condition = viewer.role === 'admin' ? eq(product.id, id) : and(eq(product.id, id), eq(product.vendorId, viewer.id));
-  const deleted = await db.delete(product).where(condition).returning({ id: product.id });
-  if (!deleted.length) throw notFound('Product');
+  const result = await db.delete(product).where(condition);
+  if (!affected(result)) throw notFound('Product');
   await deleteFilesFor('product', id);
 }
 

@@ -19,7 +19,7 @@ const DEMO: [label: string, email: string][] = [
 ];
 const DEMO_PASSWORD = 'Himbridge@123';
 
-export function LoginForm({ next, children }: { next: string; children: ReactNode }) {
+export function LoginForm({ next, showDemo = false, children }: { next: string; showDemo?: boolean; children: ReactNode }) {
   const t = useT();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -88,34 +88,36 @@ export function LoginForm({ next, children }: { next: string; children: ReactNod
         </form>
       </Block>
       <div className="grid" style={{ alignContent: 'start' }}>
-        <Block
-          title={t('Demo accounts')}
-          tone="green"
-          right={
-            <span className="tiny muted">
-              {t('Password')}: <b>{DEMO_PASSWORD}</b>
-            </span>
-          }
-        >
-          <table className="demo-list">
-            <tbody>
-              {DEMO.map(([label, email]) => (
-                <tr key={email}>
-                  <td>
-                    <b>{t(label)}</b>
-                    <br />
-                    <span className="tiny muted">{email}</span>
-                  </td>
-                  <td className="right">
-                    <button type="button" className="btn sm ghost" disabled={pending} onClick={() => fillDemo(email)}>
-                      {t('Use')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Block>
+        {showDemo && (
+          <Block
+            title={t('Demo accounts')}
+            tone="green"
+            right={
+              <span className="tiny muted">
+                {t('Password')}: <b>{DEMO_PASSWORD}</b>
+              </span>
+            }
+          >
+            <table className="demo-list">
+              <tbody>
+                {DEMO.map(([label, email]) => (
+                  <tr key={email}>
+                    <td>
+                      <b>{t(label)}</b>
+                      <br />
+                      <span className="tiny muted">{email}</span>
+                    </td>
+                    <td className="right">
+                      <button type="button" className="btn sm ghost" disabled={pending} onClick={() => fillDemo(email)}>
+                        {t('Use')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Block>
+        )}
         {children}
       </div>
     </div>

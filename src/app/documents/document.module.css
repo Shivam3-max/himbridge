@@ -63,22 +63,14 @@
 }
 .brand {
   display: flex;
-  gap: 10px;
-  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
 }
-.brand svg {
-  width: 46px;
-  height: 46px;
-}
-.brand b {
+.brand img {
   display: block;
-  font:
-    700 20px var(--font-serif),
-    'Noto Serif',
-    Georgia,
-    serif;
-  letter-spacing: 0.08em;
-  color: var(--navy);
+  height: 44px;
+  width: auto;
 }
 .brand span {
   font-size: 9.5px;

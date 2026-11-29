@@ -9,7 +9,7 @@ import * as schema from '../db/schema';
 import { mailTemplates, sendMail } from '../mail';
 
 /**
- * Authentication (Better Auth): email + password, sessions in Postgres, email verification,
+ * Authentication (Better Auth): email + password, sessions in MySQL, email verification,
  * password reset, rate limiting on sign-in and reset endpoints.
  *
  * Self-service sign-up over HTTP is disabled: registration goes through the `register` server action
@@ -20,7 +20,7 @@ export const auth = betterAuth({
   baseURL: env.APP_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
-    provider: 'pg',
+    provider: 'mysql',
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
   }),
   disabledPaths: ['/sign-up/email'],

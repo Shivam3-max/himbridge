@@ -109,7 +109,7 @@ export async function uploadFiles(viewer: CurrentUser, target: { kind: FileKind;
         size: p.bytes.length,
         storageKey: key,
       })
-      .returning({ id: file.id });
+      .$returningId();
     ids.push(row!.id);
   }
   return ids;
@@ -159,10 +159,9 @@ export async function deleteFile(viewer: CurrentUser, id: number) {
 
 /** Removes all files attached to a deleted record. */
 export async function deleteFilesFor(kind: FileKind, refId: number) {
-  const rows = await db
-    .delete(file)
-    .where(and(eq(file.kind, kind), eq(file.refId, refId)))
-    .returning({ key: file.storageKey });
+  const where = and(eq(file.kind, kind), eq(file.refId, refId));
+  const rows = await db.select({ key: file.storageKey }).from(file).where(where);
+  await db.delete(file).where(where);
   await Promise.all(rows.map((r) => storage.delete(r.key)));
 }
 

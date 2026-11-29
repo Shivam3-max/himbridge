@@ -1,16 +1,17 @@
 import 'server-only';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { drizzle } from 'drizzle-orm/mysql2';
+import type { Pool } from 'mysql2/promise';
 import { env, isProduction } from '@/config/env';
+import { createMysqlPool } from './connection';
 import * as schema from './schema';
 
 // Re-use one connection pool across hot reloads in development.
-const globalForDb = globalThis as unknown as { pg?: ReturnType<typeof postgres> };
+const globalForDb = globalThis as unknown as { mysqlPool?: Pool };
 
-const client = globalForDb.pg ?? postgres(env.DATABASE_URL, { max: isProduction ? 10 : 5 });
-if (!isProduction) globalForDb.pg = client;
+const pool = globalForDb.mysqlPool ?? createMysqlPool(env.DATABASE_URL, isProduction ? 5 : 3);
+if (!isProduction) globalForDb.mysqlPool = pool;
 
-export const db = drizzle(client, { schema });
+export const db = drizzle(pool, { schema, mode: 'default' });
 export type Db = typeof db;
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 export { schema };

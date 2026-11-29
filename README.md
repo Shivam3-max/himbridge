@@ -13,31 +13,31 @@ See [docs/BLUEPRINT.md](docs/BLUEPRINT.md) for the business plan (categories, ec
 | -------------- | ------------------------------------------------------------------------- |
 | Framework      | **Next.js 16** (App Router, React Server Components, Server Actions)      |
 | Language       | **TypeScript** (strict)                                                   |
-| Database       | **PostgreSQL** with **Drizzle ORM** and versioned SQL migrations          |
+| Database       | **MySQL 8 / MariaDB** with **Drizzle ORM** and versioned SQL migrations   |
 | Authentication | **Better Auth**: email + password, sessions, email verification, resets   |
 | Validation     | **Zod** on every server action                                            |
 | File storage   | Local disk or any **S3-compatible** bucket (AWS S3, Cloudflare R2, …)     |
 | Email          | Any **SMTP** provider via Nodemailer (+ an outbox log in the admin panel) |
 | Quality        | ESLint, Prettier, Vitest, GitHub Actions CI                               |
-| Deployment     | **Docker** + docker-compose (app, Postgres, Caddy auto-HTTPS)             |
+| Deployment     | **Hostinger** Node.js hosting, or Docker + compose (app, MySQL, Caddy)    |
 
 How the code is organised: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Going live: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) ·
 Team workflow: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Run it locally
 
-Requires **Node.js 22.13+** (24 recommended). No Docker needed for development.
+Requires **Node.js 20.9+** (22 or 24 recommended) and a MySQL 8+ / MariaDB 10.6+ database (Laragon, XAMPP or MySQL
+Server all work). No Docker needed for development.
 
 ```bash
 npm install
-cp .env.example .env          # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
-npm run db:local              # terminal 1: starts a local PostgreSQL on port 5433 (leave running)
-npm run db:migrate            # terminal 2: create the tables
-npm run db:seed               #             load demo data
-npm run dev                   #             http://localhost:3000
+cp .env.example .env          # set DATABASE_URL (mysql://…) and BETTER_AUTH_SECRET (openssl rand -base64 32)
+npm run db:migrate            # create the tables (the app also does this itself on start-up)
+npm run db:seed               # load demo data
+npm run dev                   # http://localhost:3000
 ```
 
-Already have PostgreSQL (or Docker)? Skip `db:local` and point `DATABASE_URL` in `.env` at your database.
+Create the empty database first, e.g. `CREATE DATABASE himbridge CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`.
 
 **Demo logins** (password `Himbridge@123`, demo data only; never seed production):
 admin@himbridge.trade · brand@himbridge.trade (e-commerce brand) · designer@himbridge.trade (interior designer) ·

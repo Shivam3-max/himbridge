@@ -37,7 +37,7 @@ deploy/                   Caddy (HTTPS) config used by docker-compose
 **Reading data** — pages are React Server Components. They call a service directly:
 
 ```
-app/(site)/dashboard/orders/page.tsx → requirePageUser() → services/orders.listOrders(user) → Drizzle → Postgres
+app/(site)/dashboard/orders/page.tsx → requirePageUser() → services/orders.listOrders(user) → Drizzle → MySQL
 ```
 
 **Changing data** — forms call a Server Action, which is a thin wrapper:
@@ -63,16 +63,18 @@ Rules of thumb:
 
 - Schema: `src/server/db/schema.ts`. Money columns are `numeric(14,2)` read back as numbers.
 - After editing the schema: `npm run db:generate` creates a new SQL file in `drizzle/`; review and commit it.
-  `npm run db:migrate` applies it (production runs this automatically before the app starts).
+  `npm run db:migrate` applies it; the server also applies pending migrations itself on start-up
+  (`src/instrumentation.ts` → `server/bootstrap.ts`, guarded by a MySQL named lock).
 - Auth tables (`user`, `session`, `account`, `verification`) belong to Better Auth; extra user fields (role, company,
   country, phone, status) are declared both in the schema and in `server/auth/auth.ts` → `user.additionalFields`.
 
 ## Authentication
 
-- Better Auth (`src/server/auth/auth.ts`), sessions stored in Postgres, 7-day cookies (`hbg.*`), secure cookies in
+- Better Auth (`src/server/auth/auth.ts`), sessions stored in MySQL, 7-day cookies (`hbg.*`), secure cookies in
   production, rate limits on sign-in and reset endpoints.
 - Sign-up over raw HTTP is disabled; `actions/auth.ts → register` is the only way to create an account, so the account
-  type is always validated and vendors always get a profile. Admin accounts are created by an existing admin/DB.
+  type is always validated and vendors always get a profile. The first admin is created on start-up from `HIMBRIDGE_ADMIN_EMAIL` + `HIMBRIDGE_ADMIN_PASSWORD`
+  (an existing account with that email is only promoted when the password matches).
 - Disabled users (`user.status = 'disabled'`) cannot start a session.
 
 ## Translations

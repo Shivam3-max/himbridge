@@ -5,6 +5,7 @@ import type { VendorStatus } from '@/domain/roles';
 import type { noticeSchema } from '@/lib/validation';
 import type { CurrentUser } from '../auth/session';
 import { db } from '../db/client';
+import { affected } from '../db/result';
 import { emailOutbox, notice, user, vendorProfile } from '../db/schema';
 import { forbidden, notFound } from '../errors';
 
@@ -49,8 +50,8 @@ export type AdminUserRow = Awaited<ReturnType<typeof listUsers>>[number];
 
 export async function setVendorStatus(viewer: CurrentUser, vendorId: string, status: VendorStatus) {
   assertAdmin(viewer);
-  const updated = await db.update(vendorProfile).set({ verification: status }).where(eq(vendorProfile.userId, vendorId)).returning();
-  if (!updated.length) throw notFound('Vendor');
+  const result = await db.update(vendorProfile).set({ verification: status }).where(eq(vendorProfile.userId, vendorId));
+  if (!affected(result)) throw notFound('Vendor');
 }
 
 export async function listOutbox(viewer: CurrentUser) {

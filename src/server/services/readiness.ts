@@ -13,6 +13,7 @@ import { sectorOf } from '@/domain/sectors';
 import type { complianceSchema, serviceRequestSchema } from '@/lib/validation';
 import { requireVendorProfile, type CurrentUser } from '../auth/session';
 import { db } from '../db/client';
+import { affected } from '../db/result';
 import { serviceRequest, user, vendorCompliance, vendorProfile } from '../db/schema';
 import { AppError, forbidden, notFound } from '../errors';
 import { sendMail } from '../mail';
@@ -38,7 +39,7 @@ export async function updateChecklistItem(viewer: CurrentUser, key: string, inpu
   await db
     .insert(vendorCompliance)
     .values({ vendorId: v.id, itemKey: key, ...input })
-    .onConflictDoUpdate({ target: [vendorCompliance.vendorId, vendorCompliance.itemKey], set: input });
+    .onDuplicateKeyUpdate({ set: input });
 }
 
 /** Admin overview: readiness score of every vendor. */
@@ -107,6 +108,6 @@ export type ServiceRequestRow = Awaited<ReturnType<typeof listServiceRequests>>[
 
 export async function setServiceStatus(viewer: CurrentUser, id: number, status: ServiceStatus) {
   if (viewer.role !== 'admin') throw forbidden();
-  const [row] = await db.update(serviceRequest).set({ status }).where(eq(serviceRequest.id, id)).returning({ id: serviceRequest.id });
-  if (!row) throw notFound('Service request');
+  const result = await db.update(serviceRequest).set({ status }).where(eq(serviceRequest.id, id));
+  if (!affected(result)) throw notFound('Service request');
 }

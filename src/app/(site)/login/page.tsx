@@ -11,6 +11,9 @@ function safeNext(next: string | string[] | undefined) {
   return v && v.startsWith('/') && !v.startsWith('//') ? v : '/dashboard';
 }
 
+/** The demo-accounts panel is only for development and staging servers that load demo data (ALLOW_DEMO_SEED=true). */
+const showDemoAccounts = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_SEED === 'true';
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { t } = await getI18n();
   const next = safeNext((await searchParams).next);
@@ -22,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         lead="One login for buyers, manufacturers, logistics partners and Himbridge staff."
       />
       <div className="wrap">
-        <LoginForm next={next}>
+        <LoginForm next={next} showDemo={showDemoAccounts}>
           <div className="side-banner">
             {/* eslint-disable-next-line @next/next/no-img-element -- decorative photo */}
             <img src="/images/login-warehouse.jpg" alt="" loading="lazy" />

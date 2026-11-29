@@ -51,10 +51,10 @@ export async function createRequest(viewer: CurrentUser, input: z.infer<typeof s
     const [row] = await tx
       .insert(sourcingRequest)
       .values({ ...req, buyerId: viewer.id })
-      .returning({ id: sourcingRequest.id, createdAt: sourcingRequest.createdAt });
+      .$returningId();
     await tx
       .update(sourcingRequest)
-      .set({ code: sourcingCode(row!.id, row!.createdAt.getFullYear()) })
+      .set({ code: sourcingCode(row!.id, new Date().getUTCFullYear()) })
       .where(eq(sourcingRequest.id, row!.id));
     await tx.insert(sourcingItem).values(items.map((it, i) => ({ ...it, requestId: row!.id, position: i })));
     return row!.id;
@@ -152,7 +152,7 @@ async function assemble(rows: BaseRow[], vendorId?: string) {
     listFilesFor(['sourcing'], ids),
     ids.length
       ? db
-          .select({ requestId: sourcingMessage.requestId, n: sql<number>`count(*)::int` })
+          .select({ requestId: sourcingMessage.requestId, n: sql<number>`count(*)`.mapWith(Number) })
           .from(sourcingMessage)
           .where(inArray(sourcingMessage.requestId, ids))
           .groupBy(sourcingMessage.requestId)
@@ -243,14 +243,15 @@ export async function submitOffer(viewer: CurrentUser, requestId: number, input:
 
   const { prices: _p, ...fields } = input;
   await db.transaction(async (tx) => {
-    const [o] = await tx
+    await tx
       .insert(sourcingOffer)
       .values({ ...fields, requestId, vendorId: v.id })
-      .onConflictDoUpdate({
-        target: [sourcingOffer.requestId, sourcingOffer.vendorId],
-        set: { ...fields, status: 'submitted' },
-      })
-      .returning({ id: sourcingOffer.id });
+      .onDuplicateKeyUpdate({ set: { ...fields, status: 'submitted' } });
+    // MySQL's upsert does not report the existing row's id reliably, so look the offer up.
+    const o = await tx.query.sourcingOffer.findFirst({
+      where: and(eq(sourcingOffer.requestId, requestId), eq(sourcingOffer.vendorId, v.id)),
+      columns: { id: true },
+    });
     await tx.delete(sourcingOfferLine).where(eq(sourcingOfferLine.offerId, o!.id));
     await tx.insert(sourcingOfferLine).values(prices.map((p) => ({ offerId: o!.id, itemId: p.itemId, unitPrice: p.unitPrice })));
     if (req.stage === 'submitted' || req.stage === 'matching') {
@@ -298,7 +299,7 @@ export async function placeOrder(viewer: CurrentUser, offerId: number) {
       .from(sourcingOffer)
       .innerJoin(sourcingRequest, eq(sourcingRequest.id, sourcingOffer.requestId))
       .where(eq(sourcingOffer.id, offerId))
-      .for('update', { of: sourcingRequest });
+      .for('update');
     if (viewer.role !== 'buyer' || !row || row.req.buyerId !== viewer.id) throw notFound('Offer');
     if (!OPEN_STAGES.includes(row.req.stage)) throw new AppError('An order has already been placed for this request', 409);
 
@@ -330,8 +331,8 @@ export async function placeOrder(viewer: CurrentUser, offerId: number) {
         destination: row.req.destination,
         incoterm: row.req.terms,
       })
-      .returning({ id: order.id, createdAt: order.createdAt });
-    const code = orderCode(created!.id, created!.createdAt.getFullYear());
+      .$returningId();
+    const code = orderCode(created!.id, new Date().getUTCFullYear());
     await tx.update(order).set({ code }).where(eq(order.id, created!.id));
     await tx.insert(milestone).values({
       orderId: created!.id,
@@ -381,7 +382,7 @@ export async function addMessage(viewer: CurrentUser, requestId: number, body: s
 /** Counts for dashboards. */
 export async function sourcingStats() {
   const rows = await db
-    .select({ stage: sourcingRequest.stage, n: sql<number>`count(*)::int` })
+    .select({ stage: sourcingRequest.stage, n: sql<number>`count(*)`.mapWith(Number) })
     .from(sourcingRequest)
     .groupBy(sourcingRequest.stage);
   return Object.fromEntries(rows.map((r) => [r.stage, r.n])) as Partial<Record<SourcingStage, number>>;

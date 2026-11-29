@@ -33,7 +33,7 @@ const rfqColumns = {
   createdAt: rfq.createdAt,
   buyerCompany: user.company,
   buyerCountry: user.country,
-  quoteCount: sql<number>`(select count(*)::int from ${quote} where ${quote.rfqId} = ${rfq.id})`,
+  quoteCount: sql<number>`(select count(*) from ${quote} where ${quote.rfqId} = ${rfq.id})`,
 };
 
 export async function createRfq(viewer: CurrentUser, input: z.infer<typeof rfqSchema>) {
@@ -41,7 +41,7 @@ export async function createRfq(viewer: CurrentUser, input: z.infer<typeof rfqSc
   const [row] = await db
     .insert(rfq)
     .values({ ...input, buyerId: viewer.id })
-    .returning({ id: rfq.id });
+    .$returningId();
   return row!.id;
 }
 
@@ -114,8 +114,7 @@ export async function submitQuote(viewer: CurrentUser, rfqId: number, input: z.i
   await db
     .insert(quote)
     .values({ rfqId, vendorId: v.id, ...input })
-    .onConflictDoUpdate({
-      target: [quote.rfqId, quote.vendorId],
+    .onDuplicateKeyUpdate({
       set: { unitPrice: input.unitPrice, leadDays: input.leadDays, note: input.note, createdAt: new Date() },
     });
 }
@@ -132,7 +131,7 @@ export async function acceptQuote(viewer: CurrentUser, quoteId: number) {
       .from(quote)
       .innerJoin(rfq, eq(rfq.id, quote.rfqId))
       .where(eq(quote.id, quoteId))
-      .for('update', { of: rfq });
+      .for('update');
     if (!q || q.rfq.buyerId !== viewer.id) throw notFound('Quote');
     if (q.rfq.status !== 'open') throw new AppError('This RFQ has already been awarded', 409);
 
@@ -157,8 +156,8 @@ export async function acceptQuote(viewer: CurrentUser, quoteId: number) {
         total,
         destination: q.rfq.destination,
       })
-      .returning({ id: order.id, createdAt: order.createdAt });
-    const code = orderCode(created!.id, created!.createdAt.getFullYear());
+      .$returningId();
+    const code = orderCode(created!.id, new Date().getUTCFullYear());
     await tx.update(order).set({ code }).where(eq(order.id, created!.id));
     await tx
       .insert(milestone)

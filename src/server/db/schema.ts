@@ -3,51 +3,67 @@ import {
   boolean,
   check,
   date,
+  datetime,
+  decimal,
   index,
-  integer,
-  numeric,
-  pgTable,
+  int,
+  mysqlTable,
   primaryKey,
-  serial,
   text,
-  timestamp,
   uniqueIndex,
-} from 'drizzle-orm/pg-core';
+  varchar,
+} from 'drizzle-orm/mysql-core';
 
-const createdAt = () => timestamp('created_at', { withTimezone: true }).defaultNow().notNull();
+// MySQL / MariaDB notes:
+// - Short strings that are keys, indexed, unique or enum-like are VARCHAR (MySQL cannot index TEXT without a length).
+// - Long free text is TEXT. MySQL < 8.0.13 cannot give TEXT a database default, so those defaults are applied
+//   by Drizzle on insert (`longText`), which every write in this app goes through.
+// - All timestamps are UTC (the connection runs with time_zone '+00:00').
+const now = sql`CURRENT_TIMESTAMP(3)`;
+const ts = (name: string) => datetime(name, { mode: 'date', fsp: 3 });
+const createdAt = () => ts('created_at').default(now).notNull();
 const updatedAt = () =>
-  timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
+  ts('updated_at')
+    .default(now)
     .notNull()
     .$onUpdate(() => new Date());
 /** Money in USD, two decimals, read back as a JS number. */
-const money = (name: string) => numeric(name, { precision: 14, scale: 2, mode: 'number' });
+const money = (name: string) => decimal(name, { precision: 14, scale: 2, mode: 'number' });
+/** Auto-increment integer primary key (INT, so foreign keys declared with `int()` match it exactly). */
+const serial = (name: string) => int(name).autoincrement();
+/** Better Auth / user ids (random strings). */
+const idText = (name: string) => varchar(name, { length: 64 });
+/** Long free text with an app-side default (see note above). */
+const longText = (name: string) =>
+  text(name)
+    .notNull()
+    .$default(() => '');
 
 // ─────────────────────────────────────────────────────────────
 // Identity — tables used by Better Auth (src/server/auth/auth.ts).
 // Field names must match what Better Auth expects.
 // ─────────────────────────────────────────────────────────────
 
-export const user = pgTable(
+export const user = mysqlTable(
   'user',
   {
-    id: text('id').primaryKey(),
-    name: text('name').notNull(),
-    email: text('email').notNull().unique(),
+    id: idText('id').primaryKey(),
+    name: varchar('name', { length: 191 }).notNull(),
+    email: varchar('email', { length: 255 }).notNull().unique(),
     emailVerified: boolean('email_verified').notNull().default(false),
     image: text('image'),
-    role: text('role', { enum: ['admin', 'buyer', 'vendor', 'logistics'] })
+    role: varchar('role', { length: 16, enum: ['admin', 'buyer', 'vendor', 'logistics'] })
       .notNull()
       .default('buyer'),
-    company: text('company').notNull().default(''),
-    country: text('country').notNull().default(''),
-    phone: text('phone').notNull().default(''),
+    company: varchar('company', { length: 191 }).notNull().default(''),
+    country: varchar('country', { length: 80 }).notNull().default(''),
+    phone: varchar('phone', { length: 40 }).notNull().default(''),
     /** Buyers only: brand / designer / importer (see src/domain/sourcing.ts). Empty for other roles. */
-    buyerType: text('buyer_type').notNull().default(''),
+    buyerType: varchar('buyer_type', { length: 32 }).notNull().default(''),
     /** Buyers of type "other": what they want to source, in their own words. */
-    buyerNote: text('buyer_note').notNull().default(''),
+    buyerNote: longText('buyer_note'),
     /** "active" accounts can sign in; "disabled" accounts are blocked. */
-    status: text('status', { enum: ['active', 'disabled'] })
+    status: varchar('status', { length: 32, enum: ['active', 'disabled'] })
       .notNull()
       .default('active'),
     createdAt: createdAt(),
@@ -56,15 +72,15 @@ export const user = pgTable(
   (t) => [index('user_role_idx').on(t.role)],
 );
 
-export const session = pgTable(
+export const session = mysqlTable(
   'session',
   {
-    id: text('id').primaryKey(),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-    token: text('token').notNull().unique(),
-    ipAddress: text('ip_address'),
+    id: idText('id').primaryKey(),
+    expiresAt: ts('expires_at').notNull(),
+    token: varchar('token', { length: 255 }).notNull().unique(),
+    ipAddress: varchar('ip_address', { length: 64 }),
     userAgent: text('user_agent'),
-    userId: text('user_id')
+    userId: idText('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     createdAt: createdAt(),
@@ -73,20 +89,20 @@ export const session = pgTable(
   (t) => [index('session_user_idx').on(t.userId)],
 );
 
-export const account = pgTable(
+export const account = mysqlTable(
   'account',
   {
-    id: text('id').primaryKey(),
-    accountId: text('account_id').notNull(),
-    providerId: text('provider_id').notNull(),
-    userId: text('user_id')
+    id: idText('id').primaryKey(),
+    accountId: varchar('account_id', { length: 255 }).notNull(),
+    providerId: varchar('provider_id', { length: 64 }).notNull(),
+    userId: idText('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     accessToken: text('access_token'),
     refreshToken: text('refresh_token'),
     idToken: text('id_token'),
-    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
-    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    accessTokenExpiresAt: ts('access_token_expires_at'),
+    refreshTokenExpiresAt: ts('refresh_token_expires_at'),
     scope: text('scope'),
     password: text('password'),
     createdAt: createdAt(),
@@ -95,13 +111,13 @@ export const account = pgTable(
   (t) => [index('account_user_idx').on(t.userId)],
 );
 
-export const verification = pgTable(
+export const verification = mysqlTable(
   'verification',
   {
-    id: text('id').primaryKey(),
-    identifier: text('identifier').notNull(),
+    id: idText('id').primaryKey(),
+    identifier: varchar('identifier', { length: 255 }).notNull(),
     value: text('value').notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    expiresAt: ts('expires_at').notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -112,19 +128,19 @@ export const verification = pgTable(
 // Trade domain
 // ─────────────────────────────────────────────────────────────
 
-export const vendorProfile = pgTable(
+export const vendorProfile = mysqlTable(
   'vendor_profile',
   {
-    userId: text('user_id')
+    userId: idText('user_id')
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
-    cluster: text('cluster').notNull().default(''),
-    niche: text('niche').notNull(),
-    certifications: text('certifications').notNull().default(''),
-    capacity: text('capacity').notNull().default(''),
-    years: integer('years').notNull().default(0),
-    about: text('about').notNull().default(''),
-    verification: text('verification', { enum: ['pending', 'verified', 'suspended'] })
+    cluster: varchar('cluster', { length: 120 }).notNull().default(''),
+    niche: varchar('niche', { length: 64 }).notNull(),
+    certifications: varchar('certifications', { length: 300 }).notNull().default(''),
+    capacity: varchar('capacity', { length: 120 }).notNull().default(''),
+    years: int('years').notNull().default(0),
+    about: longText('about'),
+    verification: varchar('verification', { length: 16, enum: ['pending', 'verified', 'suspended'] })
       .notNull()
       .default('pending'),
     createdAt: createdAt(),
@@ -133,24 +149,24 @@ export const vendorProfile = pgTable(
   (t) => [index('vendor_verification_idx').on(t.verification)],
 );
 
-export const product = pgTable(
+export const product = mysqlTable(
   'product',
   {
     id: serial('id').primaryKey(),
-    vendorId: text('vendor_id')
+    vendorId: idText('vendor_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    niche: text('niche').notNull(),
-    title: text('title').notNull(),
-    description: text('description').notNull().default(''),
-    hsCode: text('hs_code').notNull().default(''),
-    moq: integer('moq').notNull(),
-    unit: text('unit').notNull().default('pcs'),
+    niche: varchar('niche', { length: 64 }).notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    description: longText('description'),
+    hsCode: varchar('hs_code', { length: 20 }).notNull().default(''),
+    moq: int('moq').notNull(),
+    unit: varchar('unit', { length: 16 }).notNull().default('pcs'),
     priceMin: money('price_min').notNull(),
     priceMax: money('price_max').notNull(),
-    leadDays: integer('lead_days').notNull(),
-    material: text('material').notNull().default(''),
-    status: text('status', { enum: ['active', 'hidden'] })
+    leadDays: int('lead_days').notNull(),
+    material: varchar('material', { length: 120 }).notNull().default(''),
+    status: varchar('status', { length: 32, enum: ['active', 'hidden'] })
       .notNull()
       .default('active'),
     createdAt: createdAt(),
@@ -159,28 +175,28 @@ export const product = pgTable(
   (t) => [
     index('product_vendor_idx').on(t.vendorId),
     index('product_niche_idx').on(t.niche),
-    check('product_price_range', sql`${t.priceMax} >= ${t.priceMin}`),
+    check('product_price_range', sql.raw('`price_max` >= `price_min`')),
   ],
 );
 
-export const rfq = pgTable(
+export const rfq = mysqlTable(
   'rfq',
   {
     id: serial('id').primaryKey(),
-    buyerId: text('buyer_id')
+    buyerId: idText('buyer_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    niche: text('niche').notNull(),
-    title: text('title').notNull(),
-    details: text('details').notNull().default(''),
-    quantity: integer('quantity').notNull(),
-    unit: text('unit').notNull().default('pcs'),
-    destination: text('destination').notNull(),
+    niche: varchar('niche', { length: 64 }).notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    details: longText('details'),
+    quantity: int('quantity').notNull(),
+    unit: varchar('unit', { length: 16 }).notNull().default('pcs'),
+    destination: varchar('destination', { length: 160 }).notNull(),
     targetPrice: money('target_price'),
-    incoterm: text('incoterm').notNull().default('FOB'),
+    incoterm: varchar('incoterm', { length: 8 }).notNull().default('FOB'),
     deliverBy: date('deliver_by', { mode: 'string' }),
     samplesNeeded: boolean('samples_needed').notNull().default(false),
-    status: text('status', { enum: ['open', 'awarded', 'closed'] })
+    status: varchar('status', { length: 32, enum: ['open', 'awarded', 'closed'] })
       .notNull()
       .default('open'),
     createdAt: createdAt(),
@@ -189,20 +205,20 @@ export const rfq = pgTable(
   (t) => [index('rfq_buyer_idx').on(t.buyerId), index('rfq_status_idx').on(t.status)],
 );
 
-export const quote = pgTable(
+export const quote = mysqlTable(
   'quote',
   {
     id: serial('id').primaryKey(),
-    rfqId: integer('rfq_id')
+    rfqId: int('rfq_id')
       .notNull()
       .references(() => rfq.id, { onDelete: 'cascade' }),
-    vendorId: text('vendor_id')
+    vendorId: idText('vendor_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     unitPrice: money('unit_price').notNull(),
-    leadDays: integer('lead_days').notNull(),
-    note: text('note').notNull().default(''),
-    status: text('status', { enum: ['submitted', 'accepted', 'rejected'] })
+    leadDays: int('lead_days').notNull(),
+    note: longText('note'),
+    status: varchar('status', { length: 32, enum: ['submitted', 'accepted', 'rejected'] })
       .notNull()
       .default('submitted'),
     createdAt: createdAt(),
@@ -211,34 +227,32 @@ export const quote = pgTable(
   (t) => [uniqueIndex('quote_rfq_vendor_uq').on(t.rfqId, t.vendorId)],
 );
 
-export const order = pgTable(
+export const order = mysqlTable(
   'trade_order',
   {
     id: serial('id').primaryKey(),
-    code: text('code').unique(),
-    rfqId: integer('rfq_id').references(() => rfq.id, { onDelete: 'set null' }),
-    quoteId: integer('quote_id').references(() => quote.id, { onDelete: 'set null' }),
-    sourcingId: integer('sourcing_id').references(() => sourcingRequest.id, { onDelete: 'set null' }),
-    buyerId: text('buyer_id')
+    code: varchar('code', { length: 32 }).unique(),
+    rfqId: int('rfq_id').references(() => rfq.id, { onDelete: 'set null' }),
+    quoteId: int('quote_id').references(() => quote.id, { onDelete: 'set null' }),
+    sourcingId: int('sourcing_id').references(() => sourcingRequest.id, { onDelete: 'set null' }),
+    buyerId: idText('buyer_id')
       .notNull()
       .references(() => user.id),
-    vendorId: text('vendor_id')
+    vendorId: idText('vendor_id')
       .notNull()
       .references(() => user.id),
-    logisticsId: text('logistics_id').references(() => user.id),
-    title: text('title').notNull(),
-    quantity: integer('quantity').notNull(),
-    unit: text('unit').notNull().default('pcs'),
+    logisticsId: idText('logistics_id').references(() => user.id),
+    title: varchar('title', { length: 255 }).notNull(),
+    quantity: int('quantity').notNull(),
+    unit: varchar('unit', { length: 16 }).notNull().default('pcs'),
     unitPrice: money('unit_price').notNull(),
     total: money('total').notNull(),
-    destination: text('destination').notNull().default(''),
-    incoterm: text('incoterm').notNull().default('FOB'),
-    mode: text('mode').notNull().default(''),
-    originPort: text('origin_port').notNull().default(''),
-    destPort: text('dest_port').notNull().default(''),
-    status: text('status', {
-      enum: ['confirmed', 'in_production', 'qc_passed', 'shipped', 'customs', 'delivered'],
-    })
+    destination: varchar('destination', { length: 160 }).notNull().default(''),
+    incoterm: varchar('incoterm', { length: 8 }).notNull().default('FOB'),
+    mode: varchar('mode', { length: 80 }).notNull().default(''),
+    originPort: varchar('origin_port', { length: 80 }).notNull().default(''),
+    destPort: varchar('dest_port', { length: 80 }).notNull().default(''),
+    status: varchar('status', { length: 32, enum: ['confirmed', 'in_production', 'qc_passed', 'shipped', 'customs', 'delivered'] })
       .notNull()
       .default('confirmed'),
     createdAt: createdAt(),
@@ -247,76 +261,76 @@ export const order = pgTable(
   (t) => [index('order_buyer_idx').on(t.buyerId), index('order_vendor_idx').on(t.vendorId), index('order_logistics_idx').on(t.logisticsId)],
 );
 
-export const milestone = pgTable(
+export const milestone = mysqlTable(
   'milestone',
   {
     id: serial('id').primaryKey(),
-    orderId: integer('order_id')
+    orderId: int('order_id')
       .notNull()
       .references(() => order.id, { onDelete: 'cascade' }),
-    status: text('status').notNull(),
-    note: text('note').notNull().default(''),
-    byUserId: text('by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    status: varchar('status', { length: 32 }).notNull(),
+    note: longText('note'),
+    byUserId: idText('by_user_id').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [index('milestone_order_idx').on(t.orderId)],
 );
 
-export const payment = pgTable(
+export const payment = mysqlTable(
   'payment',
   {
     id: serial('id').primaryKey(),
-    orderId: integer('order_id')
+    orderId: int('order_id')
       .notNull()
       .references(() => order.id, { onDelete: 'cascade' }),
-    stage: text('stage', { enum: ['advance', 'balance'] }).notNull(),
-    pct: integer('pct').notNull(),
+    stage: varchar('stage', { length: 16, enum: ['advance', 'balance'] }).notNull(),
+    pct: int('pct').notNull(),
     amount: money('amount').notNull(),
-    status: text('status', { enum: ['due', 'submitted', 'received'] })
+    status: varchar('status', { length: 32, enum: ['due', 'submitted', 'received'] })
       .notNull()
       .default('due'),
-    reference: text('reference').notNull().default(''),
-    confirmedById: text('confirmed_by_id').references(() => user.id, { onDelete: 'set null' }),
+    reference: varchar('reference', { length: 120 }).notNull().default(''),
+    confirmedById: idText('confirmed_by_id').references(() => user.id, { onDelete: 'set null' }),
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex('payment_order_stage_uq').on(t.orderId, t.stage)],
 );
 
-export const notice = pgTable('notice', {
+export const notice = mysqlTable('notice', {
   id: serial('id').primaryKey(),
-  title: text('title').notNull(),
-  body: text('body').notNull().default(''),
-  tag: text('tag').notNull().default('Notice'),
+  title: varchar('title', { length: 255 }).notNull(),
+  body: longText('body'),
+  tag: varchar('tag', { length: 30 }).notNull().default('Notice'),
   createdAt: createdAt(),
 });
 
 /** Uploaded files. The bytes live in the storage driver (local disk or S3) under `storageKey`. */
-export const file = pgTable(
+export const file = mysqlTable(
   'file',
   {
     id: serial('id').primaryKey(),
-    ownerId: text('owner_id')
+    ownerId: idText('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['kyc', 'product', 'qc', 'shipping', 'rfq', 'sourcing'] }).notNull(),
-    refId: integer('ref_id'),
-    label: text('label').notNull().default(''),
-    name: text('name').notNull(),
-    mime: text('mime').notNull(),
-    size: integer('size').notNull(),
-    storageKey: text('storage_key').notNull().unique(),
+    kind: varchar('kind', { length: 16, enum: ['kyc', 'product', 'qc', 'shipping', 'rfq', 'sourcing'] }).notNull(),
+    refId: int('ref_id'),
+    label: varchar('label', { length: 80 }).notNull().default(''),
+    name: varchar('name', { length: 191 }).notNull(),
+    mime: varchar('mime', { length: 128 }).notNull(),
+    size: int('size').notNull(),
+    storageKey: varchar('storage_key', { length: 255 }).notNull().unique(),
     createdAt: createdAt(),
   },
   (t) => [index('file_kind_ref_idx').on(t.kind, t.refId), index('file_owner_idx').on(t.ownerId)],
 );
 
 /** Every email the portal sends is recorded here (Admin → Email outbox), whether or not SMTP is configured. */
-export const emailOutbox = pgTable('email_outbox', {
+export const emailOutbox = mysqlTable('email_outbox', {
   id: serial('id').primaryKey(),
-  toEmail: text('to_email').notNull(),
-  subject: text('subject').notNull(),
+  toEmail: varchar('to_email', { length: 255 }).notNull(),
+  subject: varchar('subject', { length: 255 }).notNull(),
   body: text('body').notNull(),
-  status: text('status', { enum: ['logged', 'sent', 'failed'] })
+  status: varchar('status', { length: 32, enum: ['logged', 'sent', 'failed'] })
     .notNull()
     .default('logged'),
   error: text('error'),
@@ -327,28 +341,28 @@ export const emailOutbox = pgTable('email_outbox', {
 // Sourcing desk (small brands, designers, importers) — see src/domain/sourcing.ts
 // ─────────────────────────────────────────────────────────────
 
-export const sourcingRequest = pgTable(
+export const sourcingRequest = mysqlTable(
   'sourcing_request',
   {
     id: serial('id').primaryKey(),
-    code: text('code').unique(),
-    buyerId: text('buyer_id')
+    code: varchar('code', { length: 32 }).unique(),
+    buyerId: idText('buyer_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['source', 'manufacture', 'project'] }).notNull(),
-    niche: text('niche').notNull(),
-    title: text('title').notNull(),
-    brief: text('brief').notNull().default(''),
-    storeUrl: text('store_url').notNull().default(''),
-    destination: text('destination').notNull(),
+    kind: varchar('kind', { length: 16, enum: ['source', 'manufacture', 'project'] }).notNull(),
+    niche: varchar('niche', { length: 64 }).notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    brief: longText('brief'),
+    storeUrl: varchar('store_url', { length: 500 }).notNull().default(''),
+    destination: varchar('destination', { length: 160 }).notNull(),
     deliverBy: date('deliver_by', { mode: 'string' }),
-    shipping: text('shipping').notNull().default('advise'),
-    terms: text('terms').notNull().default('DDP'),
-    reorder: text('reorder').notNull().default('one_off'),
+    shipping: varchar('shipping', { length: 32 }).notNull().default('advise'),
+    terms: varchar('terms', { length: 16 }).notNull().default('DDP'),
+    reorder: varchar('reorder', { length: 32 }).notNull().default('one_off'),
     samplesNeeded: boolean('samples_needed').notNull().default(true),
     privateLabel: boolean('private_label').notNull().default(false),
     customPackaging: boolean('custom_packaging').notNull().default(false),
-    stage: text('stage', { enum: ['submitted', 'matching', 'offers', 'sampling', 'ordered', 'closed'] })
+    stage: varchar('stage', { length: 16, enum: ['submitted', 'matching', 'offers', 'sampling', 'ordered', 'closed'] })
       .notNull()
       .default('submitted'),
     createdAt: createdAt(),
@@ -357,19 +371,19 @@ export const sourcingRequest = pgTable(
   (t) => [index('sourcing_buyer_idx').on(t.buyerId), index('sourcing_stage_idx').on(t.stage)],
 );
 
-export const sourcingItem = pgTable(
+export const sourcingItem = mysqlTable(
   'sourcing_item',
   {
     id: serial('id').primaryKey(),
-    requestId: integer('request_id')
+    requestId: int('request_id')
       .notNull()
       .references(() => sourcingRequest.id, { onDelete: 'cascade' }),
-    position: integer('position').notNull().default(0),
-    name: text('name').notNull(),
-    spec: text('spec').notNull().default(''),
-    referenceUrl: text('reference_url').notNull().default(''),
-    quantity: integer('quantity').notNull(),
-    unit: text('unit').notNull().default('pcs'),
+    position: int('position').notNull().default(0),
+    name: varchar('name', { length: 191 }).notNull(),
+    spec: longText('spec'),
+    referenceUrl: varchar('reference_url', { length: 500 }).notNull().default(''),
+    quantity: int('quantity').notNull(),
+    unit: varchar('unit', { length: 16 }).notNull().default('pcs'),
     currentPrice: money('current_price'),
     targetPrice: money('target_price'),
     retailPrice: money('retail_price'),
@@ -377,22 +391,22 @@ export const sourcingItem = pgTable(
   (t) => [index('sourcing_item_req_idx').on(t.requestId)],
 );
 
-export const sourcingOffer = pgTable(
+export const sourcingOffer = mysqlTable(
   'sourcing_offer',
   {
     id: serial('id').primaryKey(),
-    requestId: integer('request_id')
+    requestId: int('request_id')
       .notNull()
       .references(() => sourcingRequest.id, { onDelete: 'cascade' }),
-    vendorId: text('vendor_id')
+    vendorId: idText('vendor_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    moq: integer('moq').notNull(),
-    leadDays: integer('lead_days').notNull(),
+    moq: int('moq').notNull(),
+    leadDays: int('lead_days').notNull(),
     samplePrice: money('sample_price'),
-    sampleDays: integer('sample_days'),
-    note: text('note').notNull().default(''),
-    status: text('status', { enum: ['submitted', 'sample_requested', 'accepted', 'declined'] })
+    sampleDays: int('sample_days'),
+    note: longText('note'),
+    status: varchar('status', { length: 32, enum: ['submitted', 'sample_requested', 'accepted', 'declined'] })
       .notNull()
       .default('submitted'),
     createdAt: createdAt(),
@@ -401,13 +415,13 @@ export const sourcingOffer = pgTable(
   (t) => [uniqueIndex('sourcing_offer_req_vendor_uq').on(t.requestId, t.vendorId)],
 );
 
-export const sourcingOfferLine = pgTable(
+export const sourcingOfferLine = mysqlTable(
   'sourcing_offer_line',
   {
-    offerId: integer('offer_id')
+    offerId: int('offer_id')
       .notNull()
       .references(() => sourcingOffer.id, { onDelete: 'cascade' }),
-    itemId: integer('item_id')
+    itemId: int('item_id')
       .notNull()
       .references(() => sourcingItem.id, { onDelete: 'cascade' }),
     unitPrice: money('unit_price').notNull(),
@@ -416,14 +430,14 @@ export const sourcingOfferLine = pgTable(
 );
 
 /** Conversation between the buyer and the Himbridge sourcing desk on one request. */
-export const sourcingMessage = pgTable(
+export const sourcingMessage = mysqlTable(
   'sourcing_message',
   {
     id: serial('id').primaryKey(),
-    requestId: integer('request_id')
+    requestId: int('request_id')
       .notNull()
       .references(() => sourcingRequest.id, { onDelete: 'cascade' }),
-    authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
+    authorId: idText('author_id').references(() => user.id, { onDelete: 'set null' }),
     body: text('body').notNull(),
     createdAt: createdAt(),
   },
@@ -434,33 +448,33 @@ export const sourcingMessage = pgTable(
 // Export readiness & services — see src/domain/export-readiness.ts
 // ─────────────────────────────────────────────────────────────
 
-export const vendorCompliance = pgTable(
+export const vendorCompliance = mysqlTable(
   'vendor_compliance',
   {
-    vendorId: text('vendor_id')
+    vendorId: idText('vendor_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    itemKey: text('item_key').notNull(),
-    status: text('status', { enum: ['missing', 'in_progress', 'done', 'na'] })
+    itemKey: varchar('item_key', { length: 64 }).notNull(),
+    status: varchar('status', { length: 32, enum: ['missing', 'in_progress', 'done', 'na'] })
       .notNull()
       .default('missing'),
-    reference: text('reference').notNull().default(''),
+    reference: varchar('reference', { length: 120 }).notNull().default(''),
     expiresOn: date('expires_on', { mode: 'string' }),
     updatedAt: updatedAt(),
   },
   (t) => [primaryKey({ columns: [t.vendorId, t.itemKey] })],
 );
 
-export const serviceRequest = pgTable(
+export const serviceRequest = mysqlTable(
   'service_request',
   {
     id: serial('id').primaryKey(),
-    userId: text('user_id')
+    userId: idText('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    service: text('service').notNull(),
-    note: text('note').notNull().default(''),
-    status: text('status', { enum: ['new', 'in_progress', 'done', 'cancelled'] })
+    service: varchar('service', { length: 64 }).notNull(),
+    note: longText('note'),
+    status: varchar('status', { length: 32, enum: ['new', 'in_progress', 'done', 'cancelled'] })
       .notNull()
       .default('new'),
     createdAt: createdAt(),

@@ -7,7 +7,7 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 
-# local data (database, uploads, embedded postgres)
+# local data (uploads, generated secrets)
 data/
 .pgdata/
 uploads/

@@ -3,7 +3,7 @@ import { BRAND } from '@/config/brand';
 import { getI18n } from '@/i18n/server';
 import { getCurrentUser } from '@/server/auth/session';
 import { listNotices } from '@/server/services/admin';
-import { LogoMark } from '../brand/logo';
+import { Logo } from '../brand/logo';
 import { FontSizeButtons, LanguageSelect, LogoutButton, MainNav } from './header-controls';
 
 export interface NavItem {
@@ -85,10 +85,9 @@ export async function SiteHeader() {
       <div className="band" />
       <div className="brand-row">
         <div className="wrap">
-          <Link className="brand" href="/">
-            <LogoMark />
-            <div>
-              <div className="brand-name">{BRAND.name}</div>
+          <Link className="brand" href="/" aria-label={`${BRAND.full} — ${t('Home')}`}>
+            <Logo />
+            <div className="brand-text">
               <div className="brand-tag">{t('Global Trade Portal')}</div>
               <div className="brand-sub">{t('Verified manufacturers · Delivered worldwide')}</div>
             </div>

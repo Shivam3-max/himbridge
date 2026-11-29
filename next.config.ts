@@ -9,10 +9,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Produces a small self-contained server in .next/standalone — used by the Dockerfile.
-  output: 'standalone',
+  // The Dockerfile builds a small self-contained server (.next/standalone). Hosting panels such as Hostinger run
+  // `next start`, which needs the regular build output, so standalone is only used when the Docker build asks for it.
+  output: process.env.NEXT_OUTPUT_STANDALONE === '1' ? 'standalone' : undefined,
   poweredByHeader: false,
-  serverExternalPackages: ['postgres'],
+  serverExternalPackages: ['mysql2'],
   experimental: {
     // Uploads (max 5 MB each) are sent through server actions.
     serverActions: { bodySizeLimit: '6mb' },
