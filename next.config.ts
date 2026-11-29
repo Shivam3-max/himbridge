@@ -1,4 +1,8 @@
 import type { NextConfig } from 'next';
+import { ensureServerActionsKey } from './src/config/env-fallbacks';
+
+// Same server-action ids on every deploy (see ensureServerActionsKey), so open pages keep working after an update.
+ensureServerActionsKey();
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

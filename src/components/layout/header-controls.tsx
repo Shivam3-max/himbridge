@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { setLocale } from '@/actions/auth';
 import { useI18n } from '@/i18n/client';
-import { LOCALES } from '@/i18n/config';
+import { isLocale, LOCALE_COOKIE, LOCALES } from '@/i18n/config';
 import { authClient } from '@/lib/auth-client';
 import { cx } from '@/lib/format';
 import { useStoredValue } from '@/lib/hooks';
@@ -20,12 +19,20 @@ export function LanguageSelect() {
       aria-label={t('Language')}
       value={locale}
       disabled={pending}
-      onChange={(e) =>
-        start(async () => {
-          await setLocale(e.target.value);
-          router.refresh();
-        })
-      }
+      onChange={(e) => {
+        const next = e.target.value;
+        if (!isLocale(next)) return;
+        // Saved straight in the browser (no server call), so switching keeps working on a page that was opened before
+        // a new deploy. The server reads the cookie on the next render.
+        document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+        start(() => {
+          try {
+            router.refresh();
+          } catch {
+            window.location.reload();
+          }
+        });
+      }}
     >
       {Object.entries(LOCALES).map(([k, v]) => (
         <option key={k} value={k}>

@@ -44,3 +44,27 @@ export function applyEnvFallbacks(env: NodeJS.ProcessEnv = process.env) {
     }
   }
 }
+
+/**
+ * Keeps Next.js server-action ids the same across deploys. Without a fixed NEXT_SERVER_ACTIONS_ENCRYPTION_KEY every
+ * build gets new ids, so pages that were open during a deploy fail on their next form submit or language change.
+ * The key is generated once in <HIMBRIDGE_DATA_DIR>/actions-key, which the build and the running server both read.
+ */
+export function ensureServerActionsKey(env: NodeJS.ProcessEnv = process.env) {
+  const dataDir = env.HIMBRIDGE_DATA_DIR;
+  if (env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY || !dataDir) return;
+  const file = path.join(dataDir, 'actions-key');
+  try {
+    if (!existsSync(file)) {
+      mkdirSync(dataDir, { recursive: true });
+      try {
+        writeFileSync(file, randomBytes(32).toString('base64'), { mode: 0o600, flag: 'wx' });
+      } catch {
+        /* another process created it first */
+      }
+    }
+    env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY = readFileSync(file, 'utf8').trim();
+  } catch (err) {
+    console.warn('[config] could not read or create the server actions key; ids will change on each deploy', err);
+  }
+}

@@ -3,11 +3,14 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useT } from '@/i18n/client';
+import { reloadIfStale } from '@/lib/stale-deploy';
 
 /** Shown when a page fails unexpectedly. Details go to the server log, never to the visitor. */
 export default function SiteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useT();
   useEffect(() => {
+    // A page opened before the latest deploy: reload once to get the current version instead of showing an error.
+    if (reloadIfStale(error)) return;
     console.error(error);
   }, [error]);
   return (
