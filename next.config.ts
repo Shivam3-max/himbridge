@@ -9,9 +9,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // The Dockerfile builds a small self-contained server (.next/standalone). Hosting panels such as Hostinger run
-  // `next start`, which needs the regular build output, so standalone is only used when the Docker build asks for it.
-  output: process.env.NEXT_OUTPUT_STANDALONE === '1' ? 'standalone' : undefined,
+  // Small self-contained server in .next/standalone — used by the Dockerfile and by Hostinger's Next.js hosting.
+  output: 'standalone',
+  // The server applies database migrations on start-up (src/instrumentation.ts), so ship the SQL files with it.
+  outputFileTracingIncludes: { '/**': ['./drizzle/**/*'] },
   poweredByHeader: false,
   serverExternalPackages: ['mysql2'],
   experimental: {

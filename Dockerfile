@@ -21,7 +21,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Placeholders so configuration validation passes while building; real values are supplied at runtime.
 ENV DATABASE_URL=mysql://build:build@localhost:3306/build \
-    NEXT_OUTPUT_STANDALONE=1 \
     BETTER_AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime \
     APP_URL=http://localhost:3000
 RUN npm run build
@@ -42,8 +41,6 @@ RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs \
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Migrations are also applied on start-up (src/instrumentation.ts), so the runtime image needs them.
-COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 USER nextjs
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
