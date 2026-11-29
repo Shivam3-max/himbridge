@@ -59,6 +59,11 @@ Enter these in the app's **Environment variables** section (see `.env.example`):
 
 Hostinger sets `PORT` itself, so don't add it.
 
+**Alternative for secrets:** instead of entering `DB_PASSWORD` / `HIMBRIDGE_ADMIN_*` in hPanel, create a file named
+`.env` inside the `HIMBRIDGE_DATA_DIR` folder (File Manager), one `NAME=value` per line. The app reads it on start. It
+sits outside the deployed code, so redeploys keep it, and it is not reachable from the web. Values set in hPanel win
+over the file.
+
 > **Why `HIMBRIDGE_DATA_DIR` matters:** accounts, products and orders are in MySQL and survive redeploys. Uploaded
 > files (KYC documents, product photos, QC and shipping documents) are saved on disk. If they sit inside the app
 > folder, a redeploy can delete them. Use a folder in your home directory. Find the path in hPanel → File Manager,

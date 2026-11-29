@@ -7,10 +7,16 @@ import { fileURLToPath } from 'node:url';
 
 const log = (level, message) => console.log(JSON.stringify({ timestamp: new Date().toISOString(), level, message }));
 
-// Optional .env file in the project root (values already set in the environment win).
-const envFile = join(dirname(fileURLToPath(import.meta.url)), '..', '.env');
-if (existsSync(envFile) && typeof process.loadEnvFile === 'function') {
-  try { process.loadEnvFile(envFile); } catch (e) { log('WARN', `Could not read .env: ${e.message}`); }
+// Optional .env files (values already set in the environment win, and the first file wins over the second):
+// 1. <HIMBRIDGE_DATA_DIR>/.env — private, outside the deployed code, so it survives redeploys. Good for secrets.
+// 2. <project root>/.env — handy for local development.
+const envFiles = [
+  process.env.HIMBRIDGE_DATA_DIR && join(process.env.HIMBRIDGE_DATA_DIR, '.env'),
+  join(dirname(fileURLToPath(import.meta.url)), '..', '.env'),
+].filter(Boolean);
+for (const envFile of envFiles) {
+  if (!existsSync(envFile) || typeof process.loadEnvFile !== 'function') continue;
+  try { process.loadEnvFile(envFile); log('INFO', `Loaded settings from ${envFile}`); } catch (e) { log('WARN', `Could not read ${envFile}: ${e.message}`); }
 }
 
 log('INFO', `Starting Himbridge on Node ${process.version}, port ${process.env.PORT || 3870}, database ${process.env.DB_NAME || '(DATABASE_URL)'} @ ${process.env.DB_HOST || 'localhost'}, data dir ${process.env.HIMBRIDGE_DATA_DIR || '(default)'}`);
