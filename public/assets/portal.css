@@ -56,8 +56,10 @@ p { margin: 0 0 .75rem; }
 .brand-row .wrap { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 14px; color: inherit; }
 .brand:hover { text-decoration: none; }
-.brand svg.brand-mark { width: 56px; height: 56px; flex: none; border-radius: 13px; box-shadow: 0 2px 6px rgba(11,42,91,.18); }
-.brand-name { font-family: var(--font-head); font-weight: 700; font-size: 1.75rem; color: var(--navy); letter-spacing: .09em; line-height: 1; text-transform: uppercase; }
+.brand-logo { display: block; height: 58px; width: auto; flex: none; }
+.brand-text { border-inline-start: 1px solid var(--line); padding-inline-start: 14px; }
+.brand-text .brand-tag { margin-top: 0; }
+.brand-foot .brand-logo { height: 46px; }
 .brand-tag { display: flex; align-items: center; gap: 8px; font-size: .66rem; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: var(--saffron); margin-top: 5px; }
 .brand-tag::after { content: ""; flex: 1; height: 1px; background: var(--line, #d9e0ea); min-width: 18px; }
 .brand-sub { font-size: .78rem; color: var(--muted); margin-top: 3px; }
@@ -352,6 +354,8 @@ details.inline[open] summary { margin-bottom: 10px; }
   .search input { min-width: 0; width: 100%; }
   .search { width: 100%; }
   .brand-tools { width: 100%; }
+  .brand-logo { height: 46px; }
+  .brand-text { display: none; }
 }
 @media (max-width: 560px) {
   .tiles, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

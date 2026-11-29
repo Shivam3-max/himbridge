@@ -5,7 +5,7 @@
 <title>Trade Document — Himbridge Global Trade Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="/assets/favicon.svg">
+<link rel="icon" href="/assets/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/assets/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><meta name="theme-color" content="#122744">
 <style>
   :root { --navy: #0b2a5b; --saffron: #f08a00; --ink: #18202f; --muted: #5a6b82; --line: #d5dce7; }
   * { box-sizing: border-box; }
@@ -15,9 +15,8 @@
   .bar a { background: #fff; color: var(--navy); }
   .sheet { width: min(210mm, 100% - 32px); margin: 20px auto 40px; background: #fff; padding: 14mm 14mm 12mm; box-shadow: 0 2px 14px rgba(11,42,91,.12); }
   .head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 3px solid var(--navy); padding-bottom: 10px; }
-  .brand { display: flex; gap: 10px; align-items: center; }
-  .brand svg { width: 46px; height: 46px; }
-  .brand b { display: block; font: 700 20px 'Noto Serif', Georgia, serif; letter-spacing: .08em; color: var(--navy); }
+  .brand { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .brand img { height: 44px; width: auto; display: block; }
   .brand span { font-size: 9.5px; letter-spacing: .24em; color: var(--saffron); font-weight: 700; }
   .doc-title { text-align: right; }
   .doc-title h1 { margin: 0; font: 700 18px 'Noto Serif', Georgia, serif; color: var(--navy); text-transform: uppercase; letter-spacing: .04em; }
@@ -49,7 +48,7 @@
 <main id="doc"><div class="err">Loading document…</div></main>
 <script type="module">
 import { api, esc, usd, fmtNum, fmtDate, tr } from '/assets/app.js';
-const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b2a5b"/><path d="M13 13.5 Q13 12 14.5 12 H20.5 Q22 12 22 13.5 V52 H13 Z" fill="#fff"/><path d="M42 13.5 Q42 12 43.5 12 H49.5 Q51 12 51 13.5 V52 H42 Z" fill="#fff"/><path d="M22 35 L32 16 L42 35 Z" fill="#f08a00"/><path d="M32 16 L27.3 24.9 L29.8 23.4 L32 25.4 L34.3 23.4 L36.7 24.9 Z" fill="#fff"/><rect x="13" y="35" width="38" height="5.5" fill="#fff"/><path d="M22 52 Q32 42.5 42 52" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const LOGO = '<img src="/assets/brand/logo-wordmark.png" alt="Himbridge Global">';
 const TYPES = { proforma: 'Proforma Invoice', commercial: 'Commercial Invoice', packing: 'Packing List' };
 const q = new URLSearchParams(location.search), type = TYPES[q.get('type')] ? q.get('type') : 'proforma';
 try {
@@ -69,7 +68,7 @@ try {
        ${type === 'proforma' ? `<tr><td>Advance ${adv?.pct ?? 30}% — due on confirmation</td><td class="r">${usd(adv?.amount)}</td></tr><tr><td>Balance ${bal?.pct ?? 70}% — due after QC</td><td class="r">${usd(bal?.amount)}</td></tr>` : ''}
        <tr><td>Total amount (USD)</td><td class="r">${usd(o.total)}</td></tr></table>`;
   document.querySelector('#doc').innerHTML = `<article class="sheet">
-    <div class="head"><div class="brand">${LOGO}<div><b>HIMBRIDGE</b><span>GLOBAL TRADE PORTAL</span></div></div>
+    <div class="head"><div class="brand">${LOGO}<span>GLOBAL TRADE PORTAL</span></div>
       <div class="doc-title"><h1>${TYPES[type]}</h1><div>No. <b>${esc(no)}</b></div><div>Date ${fmtDate(new Date().toISOString().slice(0, 19).replace('T', ' '))}</div><div><span>Order</span> ${esc(o.code)} · <span>Placed on</span> <span>${fmtDate(o.created_at)}</span></div></div></div>
     <div class="parties">
       ${party('Seller / manufacturer', o.vendor_company, [o.vendor_cluster, o.vendor_country])}

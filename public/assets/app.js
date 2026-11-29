@@ -112,10 +112,7 @@ export function productCard(p, niches) {
     </div></article>`;
 }
 
-const LOGO = `<svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b2a5b"/>
-<path d="M13 13.5 Q13 12 14.5 12 H20.5 Q22 12 22 13.5 V52 H13 Z" fill="#fff"/><path d="M42 13.5 Q42 12 43.5 12 H49.5 Q51 12 51 13.5 V52 H42 Z" fill="#fff"/>
-<path d="M22 35 L32 16 L42 35 Z" fill="#f08a00"/><path d="M32 16 L27.3 24.9 L29.8 23.4 L32 25.4 L34.3 23.4 L36.7 24.9 Z" fill="#fff"/>
-<rect x="13" y="35" width="38" height="5.5" fill="#fff"/><path d="M22 52 Q32 42.5 42 52" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const LOGO = '<img class="brand-logo" src="/assets/brand/logo-wordmark.png" alt="Himbridge Global" width="1600" height="415">';
 
 const NAV = [
   ['/', 'Home'], ['/marketplace', 'Marketplace'], ['/niches', 'Niches & Research'], ['/vendors', 'Vendor Directory'],
@@ -195,7 +192,7 @@ async function renderShell() {
       </div></div></div>
     <div class="band"></div>
     <div class="brand-row"><div class="wrap">
-      <a class="brand" href="/">${LOGO}<div><div class="brand-name">${BRAND.name}</div><div class="brand-tag" data-i18n="portal">Global Trade Portal</div><div class="brand-sub" data-i18n="brandsub">Verified manufacturers · Delivered worldwide</div></div></a>
+      <a class="brand" href="/" aria-label="Himbridge Global — home">${LOGO}<div class="brand-text"><div class="brand-tag" data-i18n="portal">Global Trade Portal</div><div class="brand-sub" data-i18n="brandsub">Verified manufacturers · Delivered worldwide</div></div></a>
       <div class="brand-tools">
         <form class="search" action="/marketplace" role="search"><input name="q" placeholder="Search products, vendors, HS codes…" data-i18n-ph="search" aria-label="Search"><button aria-label="Search">⌕</button></form>
         <div class="brand-partners"><div class="seal"><b>KYC</b>Verified</div><div class="seal"><b>QC</b>Inspected</div><div class="seal"><b>Door</b>to Door</div></div>
@@ -232,7 +229,7 @@ async function renderShell() {
   const footer = qs('#site-footer');
   if (footer) {
     footer.innerHTML = `<footer class="footer"><div class="wrap footer-cols">
-      <div><a class="brand" href="/">${LOGO}<div><div class="brand-name" style="font-size:1.35rem">${BRAND.name}</div><div class="brand-tag">Global Trade Portal</div></div></a>
+      <div><a class="brand brand-foot" href="/" aria-label="Himbridge Global — home">${LOGO}</a>
         <p class="small muted" style="margin-top:12px" data-i18n="footabout">One trusted desk for verified manufacturers, quality inspection, export documentation and door-to-door logistics.</p>
         <p class="small"><b>Help desk:</b> <a href="tel:${BRAND.tel}" dir="ltr">${BRAND.helpline}</a><br><b>Email:</b> <a href="mailto:${BRAND.email}">${BRAND.email}</a><br><span class="muted">Mon–Sat, 09:30–18:30 IST</span></p></div>
       <div><h4 data-i18n="fbuyers">For Buyers</h4><ul><li><a href="/marketplace">Browse marketplace</a></li><li><a href="/dashboard#post-rfq">Post an RFQ</a></li><li><a href="/track">Track shipment</a></li><li><a href="/tools#landed">Landed cost calculator</a></li><li><a href="/register?role=buyer">Buyer registration</a></li></ul></div>
