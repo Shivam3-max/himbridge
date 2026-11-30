@@ -82,6 +82,12 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: 'hbg',
     useSecureCookies: isProduction,
+    // Behind Hostinger's proxies X-Forwarded-For lists several addresses. Proxies on private networks are trusted, so
+    // the visitor's own address is picked out and each visitor gets their own rate-limit bucket.
+    ipAddress: {
+      ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'],
+      trustedProxies: ['127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '::1/128', 'fc00::/7'],
+    },
   },
   plugins: [nextCookies()],
 });

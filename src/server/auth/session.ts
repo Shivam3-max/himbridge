@@ -29,7 +29,15 @@ export interface CurrentUser {
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
-  const row = await db.query.user.findFirst({ where: eq(user.id, session.user.id), with: { vendorProfile: true } });
+  // A plain LEFT JOIN rather than a relational `with` query: Drizzle builds those with LATERAL joins / correlated derived
+  // tables, which MariaDB (Hostinger's database server) does not support.
+  const [found] = await db
+    .select({ user, vendorProfile })
+    .from(user)
+    .leftJoin(vendorProfile, eq(vendorProfile.userId, user.id))
+    .where(eq(user.id, session.user.id))
+    .limit(1);
+  const row = found ? { ...found.user, vendorProfile: found.vendorProfile } : undefined;
   if (!row || row.status !== 'active') return null;
   return {
     id: row.id,
