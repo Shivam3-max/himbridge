@@ -40,3 +40,24 @@ Photos from [Unsplash](https://unsplash.com), used under the [Unsplash License](
 | wellness.jpg | https://unsplash.com/photos/herbs-and-spices-in-glass-jars-ur2zmbseUIA |
 | essential-oils.jpg | https://unsplash.com/photos/a-table-topped-with-bottles-of-essential-oils-lg9QrSa8VaQ |
 | incense-festive.jpg | https://unsplash.com/photos/lit-oil-lamps-on-decorative-tray-xisPXJqwQkA |
+
+### Apparel style photos (`manufacturers/styles/`, illustrative product types)
+
+| File | Source |
+|---|---|
+| denim-jeans.jpg | https://unsplash.com/photos/a-stack-of-jeans-sitting-on-top-of-each-other-aWLTXw6kbDw |
+| denim-jacket.jpg | https://unsplash.com/photos/blue-washed-jacket-hanging-on-white-door-_BDBEP0ePQc |
+| kids-denim.jpg | https://unsplash.com/photos/walking-boy-wearing-blue-denim-jacket-under-the-bridge-ReA35C-O5js |
+| hoodie.jpg | https://unsplash.com/photos/man-wearing-grey-pullover-hoodie-a_KC8ocB650 |
+| sweatshirt.jpg | https://unsplash.com/photos/woman-wearing-orange-crew-neck-sweatshirt-standing-while-putting-right-hand-on-her-head-7ITfJfAxxY4 |
+| kids-sweatshirt.jpg | https://unsplash.com/photos/a-little-girl-wearing-a-sweatshirt-with-a-smiley-face-on-it-epSAr5fRNAs |
+| girls-party-dress.jpg | https://unsplash.com/photos/smiling-girl-holding-her-dress-kPXq-jxhMkk |
+| boys-party-wear.jpg | https://unsplash.com/photos/a-young-boy-wearing-a-vest-and-tie-EZe0ZvC1u_c |
+| tracksuit.jpg | https://unsplash.com/photos/models-in-patterned-tracksuits-posing-on-a-flatbed-truck-tD0vMTw0tTg |
+| tees.jpg | https://unsplash.com/photos/assorted-color-folded-shirts-on-wooden-panel-tWOz2_EK5EQ |
+| knitwear.jpg | https://unsplash.com/photos/a-brown-knitted-sweater-hangs-on-a-white-hanger-g3AwbdZut70 |
+| puffer.jpg | https://unsplash.com/photos/a-white-puffer-jacket-hanging-in-a-store-window-92_tCTr9rtw |
+| kids-fleece.jpg | https://unsplash.com/photos/childrens-fleece-jackets-and-boots-displayed-in-a-shop-window-5oM8cOCQ8cQ |
+| babywear.jpg | https://unsplash.com/photos/baby-clothes-hanging-on-a-rack-5juo633uIEc |
+
+`manufacturers/emm-aar/`: design photos of Emm Aar Knitwears' own range (Young Baby / First Love), from https://www.b2bstore.in, used with the manufacturer's agreement.

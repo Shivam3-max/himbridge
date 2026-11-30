@@ -9,6 +9,8 @@ import { getI18n } from '@/i18n/server';
 import { countProductsByNiche, listProducts } from '@/server/services/catalog';
 import { CategoryGrid } from '@/components/catalog/category-grid';
 import { CategoryBadge } from '@/components/catalog/category-icon';
+import { FeaturedMakerCard } from '@/components/catalog/featured-maker';
+import { MANUFACTURERS } from '@/domain/manufacturers';
 
 export const metadata: Metadata = { title: 'Marketplace' };
 
@@ -28,6 +30,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
   ]);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const current = getNiche(niche);
+  const featured = MANUFACTURERS.filter((m) => (niche ? m.niche === niche : sector ? getNiche(m.niche)?.sector === sector : false));
 
   return (
     <>
@@ -41,6 +44,13 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
         <MarketplaceFilters q={q} niche={niche} c={c} />
         <section>
           <CategoryGrid compact base="/marketplace?niche=" active={niche} counts={counts} sector={isSector(sector) ? sector : undefined} />
+          {featured.length > 0 && (
+            <div className="maker-cards" style={{ marginBottom: 16 }}>
+              {featured.map((m) => (
+                <FeaturedMakerCard key={m.slug} m={m} />
+              ))}
+            </div>
+          )}
           <div className="section-head" style={{ marginBottom: 12 }}>
             <span className="small muted">{t(`${products.length} product${products.length === 1 ? '' : 's'} found`)}</span>
           </div>

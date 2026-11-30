@@ -6,6 +6,8 @@ import { CategoryGrid } from '@/components/catalog/category-grid';
 import { nicheName } from '@/domain/niches';
 import { getI18n } from '@/i18n/server';
 import { listVerifiedVendors } from '@/server/services/catalog';
+import { FeaturedMakerCard } from '@/components/catalog/featured-maker';
+import { MANUFACTURERS } from '@/domain/manufacturers';
 
 export const metadata: Metadata = { title: 'Vendor Directory' };
 
@@ -31,6 +33,12 @@ export default async function VendorsPage() {
             <b>{t('Apply for verification →')}</b>
           </Link>{' '}
           {t('First 100 vendors get free Gold tier under the Founding Vendor Programme.')}
+        </div>
+        <h2 className="section-title">{t('Featured manufacturers')}</h2>
+        <div className="maker-cards">
+          {MANUFACTURERS.map((m) => (
+            <FeaturedMakerCard key={m.slug} m={m} />
+          ))}
         </div>
         {vendors.length ? (
           <div className="grid g2">
