@@ -41,8 +41,9 @@ const add = (s: string) => {
 
 for (const file of walk('src')) {
   const src = readFileSync(file, 'utf8');
-  for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'\s*\)/g)) add(m[1]!.replace(/\\'/g, "'"));
-  for (const m of src.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g)) add(m[1]!);
+  // A trailing comma is allowed: Prettier adds one when it wraps a long string onto its own line.
+  for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'\s*,?\s*\)/g)) add(m[1]!.replace(/\\'/g, "'"));
+  for (const m of src.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"\s*,?\s*\)/g)) add(m[1]!);
   // Template literals: only when every interpolation stands alone (numbers, dates), e.g. t(`${n} products found`).
   for (const m of src.matchAll(/\bt\(\s*`((?:[^`\\]|\\.)*)`\s*\)/g)) {
     const tpl = m[1]!;

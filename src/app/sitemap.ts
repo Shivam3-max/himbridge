@@ -9,6 +9,7 @@ const PUBLIC_PAGES = [
   '/solutions/designers',
   '/solutions/importers',
   '/export-ready',
+  '/manufacturers/emm-aar-knitwears',
   '/marketplace',
   '/niches',
   '/vendors',
